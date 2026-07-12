@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Consultório</title>
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <h2>Consultório</h2>
+    </div>
+    <nav>
+      <button class="nav-item active" data-page="dashboard"><i>&#8962;</i> Início</button>
+      <button class="nav-item" data-page="agenda"><i>&#128197;</i> Agenda</button>
+      <button class="nav-item" data-page="pacientes"><i>&#128101;</i> Pacientes</button>
+      <button class="nav-item" data-page="financeiro"><i>&#128176;</i> Financeiro</button>
+    </nav>
+  </aside>
+
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <section class="page active" id="page-dashboard">
+      <div class="page-header">
+        <h1>Início</h1>
+        <span class="date-label" id="data-hoje"></span>
+      </div>
+      <div class="metrics" id="metrics"></div>
+      <div class="dash-agenda">
+        <div class="card">
+          <div class="card-title">Sessões de hoje</div>
+          <table>
+            <thead><tr><th>Horário</th><th>Paciente</th><th>Duração</th><th>Status</th><th></th></tr></thead>
+            <tbody id="sessoes-hoje"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-title">Sessões amanhã</div>
+          <table>
+            <thead><tr><th>Horário</th><th>Paciente</th><th>Duração</th><th>Status</th></tr></thead>
+            <tbody id="sessoes-amanha"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- AGENDA -->
+    <section class="page" id="page-agenda">
+      <div class="page-header">
+        <h1>Agenda</h1>
+        <button class="btn btn-primary" onclick="abrirModalSessao()">+ Nova sessão</button>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>Data</th><th>Horário</th><th>Paciente</th><th>Duração</th><th>Presença</th><th></th></tr></thead>
+          <tbody id="agenda-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PACIENTES -->
+    <section class="page" id="page-pacientes">
+      <div class="page-header">
+        <h1>Pacientes</h1>
+        <button class="btn btn-primary" onclick="abrirModalPaciente()">+ Novo paciente</button>
+      </div>
+      <div class="search-bar">
+        <input type="text" placeholder="Buscar paciente..." oninput="filtrarPacientes(this.value)" id="busca-paciente"/>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <table>
+          <thead><tr><th>Nome</th><th>Idade</th><th>CPF</th><th>Horário</th><th>Frequência</th><th>Valor/sessão</th><th>Status</th><th></th></tr></thead>
+          <tbody id="pacientes-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PRONTUÁRIO -->
+    <section class="page" id="page-prontuario">
+      <div class="page-header">
+        <button class="btn" onclick="showPage('pacientes')">&#8592; Pacientes</button>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-primary" onclick="abrirModalSessaoPaciente()">+ Registrar sessão</button>
+          <button class="btn" onclick="enviarLembrete()">Enviar lembrete</button>
+        </div>
+      </div>
+      <div class="header-card" id="prontuario-header"></div>
+      <div class="tabs">
+        <button class="tab active" onclick="showTab('pront-dados',this)">Prontuário</button>
+        <button class="tab" onclick="showTab('pront-sessoes',this)">Sessões</button>
+        <button class="tab" onclick="showTab('pront-financeiro',this)">Financeiro</button>
+      </div>
+      <div class="tab-content active" id="pront-dados">
+        <div id="secoes-prontuario"></div>
+      </div>
+      <div class="tab-content" id="pront-sessoes">
+        <div class="stat-row" id="stats-sessoes"></div>
+        <div class="timeline" id="timeline-sessoes"></div>
+      </div>
+      <div class="tab-content" id="pront-financeiro">
+        <div class="stat-row" id="stats-financeiro"></div>
+        <div class="card" style="padding:0;overflow:hidden">
+          <table>
+            <thead><tr><th>Data</th><th>Sessões</th><th>Valor</th><th>Forma</th><th>Status</th><th></th></tr></thead>
+            <tbody id="financeiro-paciente-tbody"></tbody>
+          </table>
+        </div>
+        <button class="btn btn-primary" style="margin-top:1rem" onclick="abrirModalPagamento()">+ Registrar pagamento</button>
+      </div>
+    </section>
+
+    <!-- FINANCEIRO GERAL -->
+    <section class="page" id="page-financeiro">
+      <div class="page-header"><h1>Financeiro</h1></div>
+      <div class="metrics" id="metrics-financeiro"></div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <table>
+          <thead><tr><th>Data</th><th>Paciente</th><th>Sessões</th><th>Valor</th><th>Forma</th><th>Status</th><th></th></tr></thead>
+          <tbody id="financeiro-geral-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- MODAL PACIENTE -->
+<div class="modal-overlay" id="modal-paciente">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-paciente-titulo">Novo paciente</h3>
+      <button class="close-btn" onclick="fecharModal('modal-paciente')">&#215;</button>
+    </div>
+    <input type="hidden" id="p-id"/>
+    <div class="form-row">
+      <div class="form-group"><label>Nome completo</label><input type="text" id="p-nome" placeholder="Nome da paciente"/></div>
+      <div class="form-group"><label>CPF</label><input type="text" id="p-cpf" placeholder="000.000.000-00" maxlength="14" oninput="mascaraCPF(this)"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Data de nascimento</label>
+        <div class="datepicker-wrap" id="wrap-nasc">
+          <input type="text" id="p-nasc-display" placeholder="DD/MM/AAAA" readonly style="cursor:pointer;flex:1" onclick="abrirCalendario('nasc')"/>
+          <input type="hidden" id="p-nasc"/>
+          <div class="cal-overlay" id="overlay-nasc" onclick="fecharCalendario('nasc')"></div>
+          <div class="calendar" id="cal-nasc"></div>
+        </div>
+      </div>
+      <div class="form-group"><label>Idade</label><input type="text" id="p-idade" readonly placeholder="Calculada automaticamente" style="background:var(--bg);color:var(--text2);cursor:default"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Telefone</label><input type="text" id="p-tel" placeholder="(11) 99999-9999"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>E-mail</label><input type="email" id="p-email" placeholder="email@exemplo.com"/></div>
+      <div class="form-group"><label>Horário de início</label>
+        <select id="p-horario"></select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Frequência</label>
+        <select id="p-freq">
+          <option>1x por semana</option>
+          <option>2x por semana</option>
+          <option>3x por semana</option>
+          <option>Quinzenal</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Modelo de cobrança</label>
+        <select id="p-cobranca">
+          <option value="mensal">Mensal</option>
+          <option value="avulso">Por sessão</option>
+          <option value="mensal_social">Mensal (Social)</option>
+          <option value="avulso_social">Sessão (Social)</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Valor por sessão (R$)</label><input type="text" inputmode="decimal" id="p-valor" placeholder="200"/></div>
+    </div>
+    <div class="form-divider">Contato de emergência</div>
+    <div class="form-row">
+      <div class="form-group"><label>Nome</label><input type="text" id="p-emerg-nome" placeholder="Nome do contato"/></div>
+      <div class="form-group"><label>Telefone</label><input type="text" id="p-emerg-tel" placeholder="(11) 99999-9999"/></div>
+    </div>
+    <div class="form-divider">Contato do psiquiatra</div>
+    <div class="form-row">
+      <div class="form-group"><label>Nome</label><input type="text" id="p-psiq-nome" placeholder="Nome do psiquiatra"/></div>
+      <div class="form-group"><label>Telefone</label><input type="text" id="p-psiq-tel" placeholder="(11) 99999-9999"/></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="fecharModal('modal-paciente')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarPaciente()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SESSÃO -->
+<div class="modal-overlay" id="modal-sessao">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Registrar sessão</h3>
+      <button class="close-btn" onclick="fecharModal('modal-sessao')">&#215;</button>
+    </div>
+    <input type="hidden" id="s-id"/>
+    <input type="hidden" id="s-rec-init" value="0"/>
+    <input type="hidden" id="s-paciente-id"/>
+    <div class="form-group" id="s-paciente-group">
+      <label>Paciente</label>
+      <select id="s-paciente"></select>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Data</label><input type="date" id="s-data" onchange="atualizarPreviewRecorrencia()"/></div>
+      <div class="form-group"><label>Horário</label><select id="s-hora"></select></div>
+    </div>
+    <div class="form-group">
+      <label>Recorrência</label>
+      <select id="s-recorrencia" onchange="toggleRecorrencia()">
+        <option value="nenhuma">Sessão única</option>
+        <option value="semanal">A cada semana</option>
+        <option value="quinzenal">Quinzenal (a cada 2 semanas)</option>
+      </select>
+    </div>
+    <div id="bloco-recorrencia" style="display:none;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:1rem">
+      <div class="form-row" style="margin-bottom:8px">
+        <div class="form-group" style="margin-bottom:0"><label>Dia da semana</label>
+          <select id="s-dia-semana" onchange="atualizarPreviewRecorrencia()">
+            <option value="0">Domingo</option>
+            <option value="1">Segunda-feira</option>
+            <option value="2">Terça-feira</option>
+            <option value="3">Quarta-feira</option>
+            <option value="4">Quinta-feira</option>
+            <option value="5">Sexta-feira</option>
+            <option value="6">Sábado</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0"><label>Data limite</label>
+          <input type="date" id="s-data-fim" onchange="atualizarPreviewRecorrencia()"/>
+        </div>
+      </div>
+      <div id="preview-recorrencia" style="font-size:12px;color:var(--text2);margin-top:4px"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Duração</label>
+        <select id="s-duracao">
+          <option value="45 min">45 min</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Presença</label>
+        <select id="s-presenca">
+          <option value="presente">Presente</option>
+          <option value="falta">Falta</option>
+          <option value="cancelado">Cancelado</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Anotações clínicas</label>
+      <textarea id="s-anotacao" rows="5" placeholder="Temas trabalhados, impressões clínicas, sonhos, transferência..."></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="fecharModal('modal-sessao')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarSessao()">Salvar sessão</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PAGAMENTO -->
+<div class="modal-overlay" id="modal-pagamento">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-pag-titulo">Registrar pagamento</h3>
+      <button class="close-btn" onclick="fecharModal('modal-pagamento')">&#215;</button>
+    </div>
+    <input type="hidden" id="pg-id"/>
+    <input type="hidden" id="pg-paciente-id"/>
+    <div class="form-row">
+      <div class="form-group"><label>Data</label><input type="date" id="pg-data"/></div>
+      <div class="form-group"><label>N de sessões</label><input type="text" inputmode="numeric" id="pg-sessoes" placeholder="4"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Valor total (R$)</label><input type="text" inputmode="decimal" id="pg-valor" placeholder="800"/></div>
+      <div class="form-group"><label>Forma de pagamento</label>
+        <select id="pg-forma">
+          <option>Pix</option><option>Dinheiro</option>
+          <option>Cartão de crédito</option><option>Cartão de débito</option><option>Transferência</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label>Status</label>
+      <select id="pg-status">
+        <option value="pago">Pago</option>
+        <option value="pendente">Pendente</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="fecharModal('modal-pagamento')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarPagamento()">Registrar</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
