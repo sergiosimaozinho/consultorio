@@ -1,6 +1,13 @@
 from flask import Flask, jsonify, request, render_template
-import sqlite3, os, json
+import sqlite3, os, smtplib
 from datetime import datetime
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
+from dotenv import load_dotenv
+
+load_dotenv()
+EMAIL_REMETENTE = os.getenv('EMAIL_REMETENTE', '')
+EMAIL_SENHA_APP  = os.getenv('EMAIL_SENHA_APP', '')
 
 app = Flask(__name__)
 DB = os.path.join(os.path.dirname(__file__), 'consultorio.db')
@@ -361,6 +368,61 @@ def deletar_paciente(pid):
     conn.commit()
     conn.close()
     return jsonify({'ok': True})
+
+
+# ---------- E-MAIL ----------
+def enviar_email(destinatario, assunto, corpo):
+    if not EMAIL_REMETENTE or not EMAIL_SENHA_APP:
+        return False, 'E-mail nao configurado. Crie o arquivo .env com EMAIL_REMETENTE e EMAIL_SENHA_APP.'
+    try:
+        msg = MIMEMultipart('alternative')
+        msg['Subject'] = assunto
+        msg['From']    = EMAIL_REMETENTE
+        msg['To']      = destinatario
+        msg.attach(MIMEText(corpo, 'plain', 'utf-8'))
+        with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp:
+            smtp.login(EMAIL_REMETENTE, EMAIL_SENHA_APP)
+            smtp.sendmail(EMAIL_REMETENTE, destinatario, msg.as_string())
+        return True, 'E-mail enviado com sucesso!'
+    except smtplib.SMTPAuthenticationError:
+        return False, 'Erro de autenticacao. Verifique o e-mail e a senha de app no arquivo .env'
+    except Exception as e:
+        return False, f'Erro ao enviar e-mail: {str(e)}'
+
+@app.route('/api/lembrete/<int:pid>', methods=['POST'])
+def enviar_lembrete(pid):
+    conn = get_db()
+    p = conn.execute('SELECT * FROM pacientes WHERE id=?', (pid,)).fetchone()
+    if not p:
+        conn.close()
+        return jsonify({'erro': 'Paciente nao encontrado.'}), 404
+    p = dict(p)
+    hoje = datetime.now().strftime('%Y-%m-%d')
+    proxima = conn.execute(
+        "SELECT * FROM sessoes WHERE paciente_id=? AND data >= ? AND presenca != 'cancelado' ORDER BY data, hora LIMIT 1",
+        (pid, hoje)
+    ).fetchone()
+    conn.close()
+    if not p.get('email'):
+        return jsonify({'erro': 'Paciente sem e-mail cadastrado.'}), 400
+    if not proxima:
+        return jsonify({'erro': 'Nenhuma sessao futura encontrada para este paciente.'}), 400
+    proxima = dict(proxima)
+    dp = proxima['data'].split('-')
+    data_fmt = f"{dp[2]}/{dp[1]}/{dp[0]}"
+    assunto = f"Lembrete de sessao - {data_fmt}"
+    corpo = (
+        f"Ola, {p['nome'].split()[0]}!\n\n"
+        f"Lembrando que sua sessao esta agendada para:\n"
+        f"Data: {data_fmt}\n"
+        f"Horario: {proxima['hora'] or ''}\n\n"
+        f"Qualquer duvida, entre em contato.\n\n"
+        f"Ate la!"
+    )
+    ok, msg = enviar_email(p['email'], assunto, corpo)
+    if ok:
+        return jsonify({'ok': True, 'mensagem': msg})
+    return jsonify({'erro': msg}), 500
 
 if __name__ == '__main__':
     init_db()

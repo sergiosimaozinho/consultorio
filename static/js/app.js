@@ -770,10 +770,17 @@ async function carregarFinanceiroGeral() {
   `).join('') : '<tr><td colspan="7"><div class="empty-state"><p>Nenhum pagamento registrado.</p></div></td></tr>';
 }
 
-// ─── LEMBRETE (PLACEHOLDER) ────────────────────────────────────
-function enviarLembrete() {
-  const p = pacienteAtual;
-  alert(`Lembrete enviado para ${p.email||'(sem e-mail cadastrado)'}\n\nEssa função será integrada com e-mail na versão completa.`);
+// ─── LEMBRETE POR E-MAIL ────────────────────────────────────────
+async function enviarLembrete() {
+  if(!pacienteAtual){ alert('Nenhum paciente selecionado.'); return; }
+  if(!pacienteAtual.email){ alert('Paciente sem e-mail cadastrado. Edite o cadastro e adicione um e-mail.'); return; }
+  const btn = document.querySelector('#page-prontuario .page-header .btn:last-child');
+  const textoOriginal = btn ? btn.innerHTML : '';
+  if(btn) btn.textContent = 'Enviando...';
+  const res = await api(`/api/lembrete/${pacienteAtual.id}`, 'POST');
+  if(btn) btn.innerHTML = textoOriginal;
+  if(res.ok) alert('Lembrete enviado com sucesso para ' + pacienteAtual.email + '!');
+  else alert('Erro: ' + (res.erro || 'Nao foi possivel enviar. Verifique o arquivo .env'));
 }
 
 // ─── INICIALIZAÇÃO ─────────────────────────────────────────────
