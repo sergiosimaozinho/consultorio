@@ -17,7 +17,7 @@ function fmtData(str) {
 }
 function fmtMoeda(v) { return 'R$ ' + Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:0}); }
 function badgePresenca(p) {
-  const map = {presente:['badge-green','Presente'],falta:['badge-red','Falta'],cancelado:['badge-gray','Cancelado']};
+  const map = {presente:['badge-green','Presente'],falta:['badge-red','Falta'],cancelado:['badge-gray','Cancelado'],remarcado:['badge-purple','Remarcado']};
   const [cls,txt] = map[p]||['badge-gray',p];
   return `<span class="badge ${cls}">${txt}</span>`;
 }

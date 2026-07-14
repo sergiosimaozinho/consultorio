@@ -230,7 +230,7 @@ def criar_sessao():
         conflito = conn.execute('''
             SELECT s.id, p.nome FROM sessoes s
             JOIN pacientes p ON s.paciente_id = p.id
-            WHERE s.data=? AND s.hora=? AND s.presenca != 'cancelado'
+            WHERE s.data=? AND s.hora=? AND s.presenca NOT IN ('cancelado', 'remarcado')
         ''', (data, hora)).fetchone()
         if conflito:
             conn.close()

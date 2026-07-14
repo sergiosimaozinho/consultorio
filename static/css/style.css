@@ -99,6 +99,7 @@ tr:hover td{background:var(--bg)}
 .session-dot.presente{background:var(--green-light);border-color:var(--green)}
 .session-dot.falta{background:var(--red-light);border-color:var(--red)}
 .session-dot.cancelado{background:var(--gray-light);border-color:var(--gray)}
+.session-dot.remarcado{background:var(--purple-light);border-color:var(--purple)}
 .session-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem}
 .session-header{display:flex;align-items:flex-start;justify-content:space-between}
 .session-date{font-size:13px;font-weight:500}
